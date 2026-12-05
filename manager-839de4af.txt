@@ -1,0 +1,201 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>متابعة الشغل - مسؤول الفحص</title>
+<style>
+:root{--navy:#12233d;--navy2:#1b2b4a;--red:#c0392b;--bg:#eef1f6;--card:#fff;--line:#dbe1ea;--txt:#12233d;--mut:#6b7c93;--ok:#1e8449;--bad:#c0392b;--warn:#b9770e}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Tajawal","Noto Sans Arabic",system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--red)}
+header b{font-size:18px}
+header span{font-size:13px;color:#a9bbd6;display:block}
+.wrap{max-width:760px;margin:0 auto;padding:14px 12px 96px}
+.bx{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+h1{font-size:22px;margin:6px 0 10px}
+h2{font-size:17px;margin:16px 0 8px}
+.sub{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi .n{font-size:24px;font-weight:800;color:var(--navy)}
+.kpi .l{font-size:13px;color:var(--mut)}
+.kpi.bad .n{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--mut);font-weight:700;font-size:13px}
+.bar{height:8px;border-radius:4px;background:#e6ebf2;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;border:1px solid var(--line);margin:2px 4px 2px 0}
+.chip.bad{color:var(--bad);border-color:var(--bad)}
+.chip.ok{color:var(--ok);border-color:var(--ok)}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:57px;z-index:4}
+nav.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-family:inherit;color:var(--navy)}
+nav.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.p{background:var(--red);color:#fff;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-family:inherit;width:100%}
+input,textarea{width:100%;font-family:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;margin:6px 0 12px}
+label{font-size:14px;color:var(--mut)}
+.fab{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;border:0;border-radius:999px;padding:14px 22px;font-size:16px;font-family:inherit;box-shadow:0 8px 22px rgba(0,0,0,.25);z-index:6}
+.modal{position:fixed;inset:0;background:rgba(8,15,28,.55);display:none;align-items:flex-end;z-index:9}
+.modal.on{display:flex}
+.sheet{background:#fff;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:760px;margin:0 auto}
+.row2{display:flex;gap:8px}
+.row2 button{flex:1}
+.ghost{background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:12px;padding:13px 16px;font-size:16px;font-family:inherit}
+.hide{display:none}
+.tag{font-size:12px;color:var(--mut)}
+</style></head><body>
+<header><div><b>متابعة الشغل</b><span>مسؤول الفحص - محمد نصار</span></div><div style="font-size:13px;color:#a9bbd6" id="who"></div></header>
+
+<div id="entry" class="wrap">
+  <h1>دخول المدير</h1>
+  <p class="sub">الصفحة دي للقراءة فقط. البيانات مش موجودة في الصفحة، بتتحمّل من ملف بيوصلك على الواتساب.</p>
+  <div class="bx">
+    <label>اسمك</label>
+    <input id="nm" placeholder="مثال: م. أحمد">
+    <label>ملف بيانات الشغل</label>
+    <input id="fl" type="file" accept=".json,.txt,application/json">
+    <label>كلمة السر (لو الملف مشفّر)</label>
+    <input id="pw" type="password" placeholder="كلمة السر من المهندس">
+    <button class="p" id="go">دخول</button>
+    <p class="tag" id="err"></p>
+  </div>
+  <div class="bx">
+    <p class="sub" style="margin:0 0 10px">مفيش ملف معاك دلوقتي؟ شوف شكل الصفحة ببيانات تجريبية، مش بيانات شغل حقيقية.</p>
+    <button class="ghost" id="demob" style="width:100%">عرض ببيانات تجريبية</button>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <div id="demb" class="hide" style="background:#b9770e;color:#fff;padding:7px 12px;font-size:13px;text-align:center">بيانات تجريبية للعرض فقط - مش بيانات شغل حقيقية</div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="wrap" id="view"></div>
+  <button class="fab" id="noteBtn">ملاحظة للمهندس</button>
+</div>
+
+<div class="modal" id="mnote"><div class="sheet">
+  <h2 style="margin-top:0">ملاحظة للمهندس</h2>
+  <p class="sub">بتتبعت من غير ما تغيّر أي بيانات. هتختار المرسل ليه من الواتساب بنفسك.</p>
+  <textarea id="ntxt" rows="4" placeholder="اكتب ملاحظتك..."></textarea>
+  <div class="row2"><button class="ghost" id="ncancel">إلغاء</button><button class="p" id="nsend">إرسال</button></div>
+  <p class="tag" id="nok"></p>
+</div></div>
+
+<script>
+var D=null,ME='',TAB='home',DEMOMODE=0;
+var TABS=[['home','ملخص'],['panels','اللوحات'],['ext','الطفايات'],['fleet','مولدات ومركبات'],['cons','المقاولين'],['rep','تقرير']];
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function pct(a,b){return b?Math.round(a*100/b):0}
+function arMonth(k){var p=String(k||'').split('-'),m=parseInt(p[0],10),y=p[1]||'';var ar=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];return ((ar[m-1]||k)+' '+y).replace(/\s+$/,'')}
+function lastMonthKey(){if(D&&D.lastMonth)return D.lastMonth;var k=Object.keys((D&&D.months)||{});return k.length?k[k.length-1]:''}
+async function decrypt(j,pw){
+  var enc=new TextEncoder();
+  var km=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:Uint8Array.from(atob(j.salt),function(c){return c.charCodeAt(0)}),iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:Uint8Array.from(atob(j.iv),function(c){return c.charCodeAt(0)})},key,Uint8Array.from(atob(j.ct),function(c){return c.charCodeAt(0)}));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function loadText(t,pw){
+  var j;try{j=JSON.parse(t)}catch(e){throw new Error('الملف ده مش ملف بيانات. اختار الملف اللي وصلك على الواتساب.')}
+  if(j&&j.enc){ if(!(window.crypto&&crypto.subtle)) throw new Error('المتصفح ده مش بيفتح الملف المشفّر. افتح الصفحة في Chrome.'); if(!pw) throw new Error('الملف مشفّر، اكتب كلمة السر.');
+    try{ return await decrypt(j,pw) }catch(e){ throw new Error('كلمة السر مش صح، جرّب تاني.') } }
+  return j;
+}
+function render(){
+  document.getElementById('entry').classList.add('hide');
+  document.getElementById('app').classList.remove('hide');
+  document.getElementById('who').textContent=ME||'مدير';
+  document.getElementById('tabs').innerHTML=TABS.map(function(t){return '<button data-t="'+t[0]+'" class="'+(TAB==t[0]?'on':'')+'">'+t[1]+'</button>'}).join('');
+  var v=document.getElementById('view');
+  if(TAB=='home')v.innerHTML=vHome();
+  else if(TAB=='panels')v.innerHTML=vPanels();
+  else if(TAB=='ext')v.innerHTML=vExt();
+  else if(TAB=='fleet')v.innerHTML=vFleet();
+  else if(TAB=='cons')v.innerHTML=vCons();
+  else v.innerHTML=vRep();
+  scrollTo(0,0);
+}
+function kpi(n,l,bad){return '<div class="kpi'+(bad?' bad':'')+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>'}
+function vHome(){
+  var p=D.panels,e=D.ext,m=D.machines,LM=arMonth(lastMonthKey());
+  var bars=Object.keys(m.byCon).sort(function(a,b){return m.byCon[b]-m.byCon[a]}).map(function(k){
+    return '<tr><td>'+esc(k)+'</td><td style="width:45%"><div class="bar"><i style="width:'+pct(m.byCon[k],Math.max.apply(null,Object.keys(m.byCon).map(function(x){return m.byCon[x]})))+'%"></i></div></td><td style="width:44px">'+m.byCon[k]+'</td></tr>'}).join('');
+  return '<h1>ملخص الشغل</h1><p class="sub">البيانات محدّثة حتى '+esc(D.gen)+' - آخر شهر فحص مسجّل: '+esc(LM)+'</p>'
+  +'<div class="grid">'+kpi(p.total+' من '+p.total,'لوحة اتفحصت في '+esc(LM))+kpi(e.total,'طفاية حريق')+kpi(e.byState['مضروبة']||0,'طفاية مضروبة',1)+kpi(m.total,'معدة ومركبة')+kpi(D.gens.length,'مولد')+kpi(D.veh.length,'مركبة')+kpi(D.cons.length,'مقاول')+kpi(D.sbc.length,'مقاول باطن')+'</div>'
+  +'<h2>المعدات حسب المقاول</h2><div class="bx"><table><tr><th>المقاول</th><th>النسبة</th><th>العدد</th></tr>'+bars+'</table></div>';
+}
+function vPanels(){
+  var ms=Object.keys(D.months).map(function(k){return [k,D.months[k].total]});
+  var mx=Math.max.apply(null,ms.map(function(x){return x[1]}));
+  var rows=Object.keys(D.panels.byArea).sort(function(a,b){return D.panels.byArea[b]-D.panels.byArea[a]}).map(function(a){
+    return '<tr><td>'+esc(a)+'</td><td style="width:45%"><div class="bar"><i style="width:'+pct(D.panels.byArea[a],mx)+'%"></i></div></td><td style="width:52px">'+D.panels.byArea[a]+'</td></tr>'}).join('');
+  var LMK=lastMonthKey();
+  return '<h1>اللوحات الكهربائية</h1><p class="sub">'+D.panels.total+' لوحة في الخدمة على '+Object.keys(D.panels.byArea).length+' موقع - آخر شهر فحص مسجّل: '+esc(arMonth(LMK))+'</p>'
+  +'<h2>سجل الفحص الشهري</h2><div class="bx"><table><tr><th>الشهر</th><th>لوحات اتفحصت</th></tr>'+ms.map(function(x){return '<tr><td>'+esc(arMonth(x[0]))+(x[0]==LMK?' <span class="tag">(آخر شهر مسجّل)</span>':'')+'</td><td>'+x[1]+'</td></tr>'}).join('')+'</table></div>'
+  +'<h2>التوزيع على المواقع</h2><div class="bx"><table><tr><th>الموقع</th><th>النسبة</th><th>لوحات</th></tr>'+rows+'</table></div>';
+}
+function vExt(){
+  var st=D.ext.byState;
+  var chips=Object.keys(st).map(function(k){return '<span class="chip'+(k=='مضروبة'?' bad':k=='سليمة'?' ok':'')+'">'+esc(k)+': '+st[k]+'</span>'}).join('');
+  var bad=D.ext.bad.map(function(x){return '<tr><td>'+esc(x.c)+'</td><td>'+esc(x.n)+'</td><td class="sub">'+esc(x.loc)+'</td></tr>'}).join('');
+  return '<h1>طفايات الحريق</h1><div class="bx">'+chips+'<p class="sub" style="margin-bottom:0">إجمالي '+D.ext.total+' طفاية</p></div>'
+  +'<h2>الطفايات المضروبة ('+D.ext.bad.length+')</h2><div class="bx"><table><tr><th>الكود</th><th>النوع</th><th>المكان</th></tr>'+bad+'</table></div>';
+}
+function vFleet(){
+  var g=D.gens.map(function(x){return '<tr><td>'+esc(x.c)+'</td><td>'+esc(x.n)+'</td><td class="sub">'+esc(x.loc)+'</td></tr>'}).join('');
+  var v=D.veh.map(function(x){return '<tr><td>'+esc(x.c)+'</td><td>'+esc(x.n)+'</td><td class="sub">'+esc(x.pl||'-')+'</td></tr>'}).join('');
+  return '<h1>المولدات والمركبات</h1><h2>المولدات ('+D.gens.length+')</h2><div class="bx"><table><tr><th>الكود</th><th>الاسم</th><th>المكان</th></tr>'+g+'</table></div>'
+  +'<h2>المركبات ('+D.veh.length+')</h2><div class="bx"><table><tr><th>الكود</th><th>النوع</th><th>اللوحة</th></tr>'+v+'</table></div>';
+}
+function vCons(){
+  var c=D.cons.map(function(x){return '<tr><td>'+esc(x)+'</td><td>'+((D.machines.byCon[x])||0)+'</td></tr>'}).join('');
+  var s=D.sbc.map(function(x){return '<tr><td><span class="chip" style="border-color:'+esc(x.cl)+';color:'+esc(x.cl)+'">'+esc(x.n)+'</span></td><td class="sub">لسه مفيش معدات مسجلة</td></tr>'}).join('');
+  return '<h1>المقاولين</h1><div class="bx"><table><tr><th>المقاول</th><th>معدات</th></tr>'+c+'</table></div>'
+  +'<h2>مقاولي الباطن</h2><div class="bx"><table><tr><th>الشركة</th><th>المعدات</th></tr>'+s+'</table></div>';
+}
+function vRep(){
+  var p=D.panels,e=D.ext,m=D.machines,LM=arMonth(lastMonthKey());
+  return '<h1>تقرير للمدير</h1><div class="bx"><p>اللوحات: '+p.total+' لوحة في الخدمة، كلها اتفحصت في '+esc(LM)+' (آخر شهر فحص مسجّل في البيانات).</p>'
+  +'<p>المعدات والمركبات: '+m.total+' ('+m.heavy+' معدة ثقيلة) موزعة على '+D.cons.length+' مقاولين.</p>'
+  +'<p>الطفايات: '+e.total+' طفاية، منهم '+(e.byState['مضروبة']||0)+' مضروبة محتاجة تغيير.</p>'
+  +'<p>المولدات: '+D.gens.length+'، والمركبات: '+D.veh.length+'.</p></div>'
+  +'<button class="p" onclick="window.print()">طباعة / حفظ PDF</button>';
+}
+document.getElementById('tabs').addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-t]');if(!b)return;TAB=b.dataset.t;render();
+});
+document.getElementById('go').addEventListener('click',async function(){
+  var err=document.getElementById('err');err.textContent='';
+  var nm=document.getElementById('nm').value.trim();
+  var pw=document.getElementById('pw').value;
+  var f=document.getElementById('fl').files[0];
+  try{
+    var txt;
+    if(f) txt=await f.text();
+    else throw new Error('اختار ملف بيانات الشغل الأول.');
+    D=await loadText(txt,pw);
+    if(!D||!D.panels) throw new Error('الملف مش ملف بيانات الشغل.');
+    ME=nm; DEMOMODE=0; document.getElementById('demb').classList.add('hide'); render();
+  }catch(e){ err.textContent=e.message||'الملف مش مقروء.'; }
+});
+document.getElementById('noteBtn').addEventListener('click',function(){
+  document.getElementById('mnote').classList.add('on');document.getElementById('ntxt').value='';document.getElementById('nok').textContent='';
+});
+document.getElementById('ncancel').addEventListener('click',function(){document.getElementById('mnote').classList.remove('on')});
+document.getElementById('nsend').addEventListener('click',async function(){
+  var t=document.getElementById('ntxt').value.trim();if(!t)return;
+  var d=new Date(),txt='ملاحظة من '+(ME||'المدير')+' - '+d.toLocaleDateString('ar-EG')+'\n'+t;
+  var ok=document.getElementById('nok');
+  try{
+    if(navigator.share){await navigator.share({text:txt});ok.textContent='تم';document.getElementById('mnote').classList.remove('on');return}
+    window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+    ok.textContent='تم';
+  }catch(e){ if(e&&e.name=='AbortError')return; window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); }
+});
+var DEMO={"gen":"2026-12-01","areas":["موقع 1","موقع 2","موقع 3","موقع 4"],"months":{"10-2025":{"total":120,"byArea":{"موقع 1":40,"موقع 2":35,"موقع 3":25,"موقع 4":20}},"11-2025":{"total":118,"byArea":{"موقع 1":40,"موقع 2":34,"موقع 3":25,"موقع 4":19}},"12-2025":{"total":118,"byArea":{"موقع 1":40,"موقع 2":34,"موقع 3":25,"موقع 4":19}}},"lastMonth":"12-2025","panels":{"total":118,"byArea":{"موقع 1":40,"موقع 2":34,"موقع 3":25,"موقع 4":19}},"machines":{"total":30,"heavy":25,"byCon":{"مقاول 1":10,"مقاول 2":8,"مقاول 3":7,"مقاول 4":5},"list":[{"c":"M-01","k":"h","n":"لودر","con":"مقاول 1","dr":"سائق 1","pl":""},{"c":"M-02","k":"h","n":"قلاب","con":"مقاول 2","dr":"سائق 2","pl":""},{"c":"M-03","k":"h","n":"حفار","con":"مقاول 3","dr":"سائق 3","pl":""}]},"ext":{"total":40,"byState":{"سليمة":30,"مضروبة":6,"غير محدد":4},"bad":[{"c":"EXT-001","n":"طفاية بودرة 6 كجم","loc":"موقع 1"},{"c":"EXT-002","n":"طفاية بودرة 6 كجم","loc":"موقع 1"},{"c":"EXT-003","n":"طفاية بودرة 12 كجم","loc":"موقع 2"},{"c":"EXT-004","n":"طفاية CO2 5 كجم","loc":"موقع 2"},{"c":"EXT-005","n":"طفاية بودرة 6 كجم","loc":"موقع 3"},{"c":"EXT-006","n":"طفاية بودرة 12 كجم","loc":"موقع 4"}]},"gens":[{"c":"G-1","n":"مولد 100 ك.ف.أ","loc":"موقع 1"},{"c":"G-2","n":"مولد 250 ك.ف.أ","loc":"موقع 2"},{"c":"G-3","n":"مولد 100 ك.ف.أ","loc":"موقع 3"}],"veh":[{"c":"V-01","n":"سيارة نقل","pl":"تجريبي 1","dr":"سائق 4"},{"c":"V-02","n":"ميكروباص","pl":"تجريبي 2","dr":"سائق 5"},{"c":"V-03","n":"سيارة ربع نقل","pl":"تجريبي 3","dr":"سائق 6"}],"cons":["مقاول 1","مقاول 2","مقاول 3","مقاول 4"],"sbc":[{"n":"شركة أ","cl":"green"},{"n":"شركة ب","cl":"blue"}]};
+document.getElementById('demob').addEventListener('click',function(){
+  var nm=document.getElementById('nm').value.trim();
+  D=JSON.parse(JSON.stringify(DEMO));ME=nm||'مدير تجريبي';DEMOMODE=1;
+  document.getElementById('demb').classList.remove('hide');
+  render();
+});
+var q=new URLSearchParams(location.search);
+if(q.get('name')) document.getElementById('nm').value=q.get('name');
+</script></body></html>
