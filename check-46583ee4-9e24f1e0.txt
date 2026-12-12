@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص البيانات — قراءة فقط</title>
+<style>
+:root{--nv:#213a57;--rd:#b3242b}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f9;color:#111;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-weight:600}
+header{background:var(--nv);color:#fff;padding:14px 16px;border-bottom:4px solid var(--rd)}
+header b{display:block;font-size:18px}
+header span{display:block;font-size:12.5px;opacity:.85;font-weight:600;margin-top:3px}
+main{padding:14px;max-width:720px;margin:0 auto}
+.warn{background:#fff8e6;border:1px solid #e6c86a;color:#6b4e00;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.7;margin-bottom:12px}
+.card{background:#fff;border:1px solid #dbe3ec;border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:15.5px;color:var(--nv)}
+.row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #eef2f6;padding:8px 0;font-size:14px}
+.row:first-of-type{border-top:0}
+.row b{font-weight:800}
+.big{font-size:22px;color:var(--nv)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid #eef2f6;padding:7px 4px;text-align:right}
+th{color:#5b6b7d;font-weight:700;font-size:12px}
+button{width:100%;border:1.5px solid var(--nv);background:#fff;color:var(--nv);border-radius:12px;padding:13px;font-weight:800;font-size:15px;margin-top:8px}
+button.p{background:var(--rd);border-color:var(--rd);color:#fff}
+textarea{width:100%;min-height:140px;border:1px solid #cfd7e0;border-radius:10px;padding:10px;font-family:monospace;font-size:11px;direction:ltr;text-align:left;margin-top:8px}
+.ok{color:#1e7b4f}.bad{color:var(--rd)}.mut{color:#6b7c93;font-size:12.5px;line-height:1.7}
+</style>
+</head>
+<body>
+<header><b>فحص البيانات</b><span>الصفحة دي بتقرأ بيانات التطبيق على الموبايل وبس. مبتكتبش ومبتعدلش أي حاجة.</span></header>
+<main>
+<div class="warn">متضغطش على أي حاجة في التطبيق نفسه وانت بتستخدم الصفحة دي. الصفحة دي مالهاش أي زرار بيكتب في البيانات.</div>
+<div id="out"><div class="card"><div class="mut">بقرأ التخزين...</div></div></div>
+</main>
+<script>
+(function(){
+var out=document.getElementById('out');
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function row(a,b,cls){return '<div class="row"><span>'+esc(a)+'</span><b class="'+(cls||'')+'">'+esc(b)+'</b></div>'}
+function fd(d){
+  if(!d)return '—';
+  var s=String(d);
+  var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if(m)return m[3]+'/'+m[2]+'/'+m[1];
+  try{return new Date(d).toLocaleString('ar-EG')}catch(e){return s}
+}
+function add(n){return (n==null?'0':String(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function uaShort(){
+  var u=navigator.userAgent||'';
+  var wv=/;\s*wv\)/.test(u)||/Version\/\d+\.\d+ Chrome/i.test(u)&&!/Chrome\/\d+/.test(u);
+  var standalone=false;
+  try{standalone=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches}catch(e){}
+  var tag=wv?'غالبًا جوّه تطبيق (WebView)':(/Chrome\//.test(u)?'متصفح كروم':'متصفح تاني');
+  if(standalone)tag+=' — شغال كتطبيق مثبّت';
+  return {tag:tag,ua:u.slice(0,140)};
+}
+function openDb(){
+  return new Promise(function(res){
+    var done=false;
+    var fin=function(v){if(done)return;done=true;res(v)};
+    var go=function(){
+      var q;
+      try{q=indexedDB.open('pa',1)}catch(e){return fin({ok:false,why:'المتصفح مش راضي يفتح التخزين'})}
+      q.onupgradeneeded=function(){try{q.result.createObjectStore('k')}catch(e){}};
+      q.onerror=function(){fin({ok:false,why:'مقدرتش أفتح قاعدة البيانات'})};
+      q.onblocked=function(){fin({ok:false,why:'قاعدة البيانات مقفولة من تاب تاني — اقفل التطبيق كله وجرب'})};
+      q.onsuccess=function(){fin({ok:true,db:q.result})};
+    };
+    try{
+      if(indexedDB.databases){
+        indexedDB.databases().then(function(list){
+          var has=(list||[]).some(function(d){return d&&d.name==='pa'});
+          if(!has)return fin({ok:false,missing:true,names:(list||[]).map(function(d){return d.name+' v'+d.version})});
+          go();
+        },go);
+      }else go();
+    }catch(e){go()}
+  });
+}
+function readRec(db){
+  return new Promise(function(res){
+    var r;
+    try{r=db.transaction('k','readonly').objectStore('k').get('s')}catch(e){return res({ok:false,why:'مفيش جدول بيانات في القاعدة'})}
+    r.onsuccess=function(){res({ok:true,v:r.result})};
+    r.onerror=function(){res({ok:false,why:'مقدرتش أقرأ السجل'})};
+  });
+}
+function backup(v){
+  var txt=JSON.stringify(v);
+  var f;
+  try{f=new File([txt],'panels-backup-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'})}catch(e){}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f]}).then(function(){},function(){dl(txt,f.name)});
+    return;
+  }
+  dl(txt,f?f.name:'panels-backup.json');
+}
+function dl(txt,name){
+  try{
+    var u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+    var a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){try{a.remove()}catch(e){}},4000);
+    setTimeout(function(){try{URL.revokeObjectURL(u)}catch(e){}},60000);
+    show(txt,name);
+  }catch(e){show(txt,name)}
+}
+function show(txt,name){
+  var d=document.getElementById('bk');
+  if(!d)return;
+  d.innerHTML='<div class="mut" style="margin-top:10px">لو الملف مانزلش في التنزيلات، اضغط «تحديد الكل» تحت وانسخ الكلام ده واحفظه في مكان آمن (اسم الملف: '+esc(name)+' — حجمه '+add(txt.length)+' حرف).</div>'
+   +'<button onclick="var t=document.getElementById(\'bkt\');t.focus();t.select()">تحديد الكل</button>'
+   +'<textarea id="bkt" readonly>'+esc(txt.slice(0,400000))+'</textarea>';
+}
+function render(env,info){
+  var h='';
+  h+='<div class="card"><h2>الجهاز والصفحة</h2>'
+    +row('العنوان',location.origin)
+    +row('نوع الفتح',env.tag)
+    +row('وضع العرض',env.standalone?'تطبيق مثبّت / WebView':'متصفح')
+    +'<div class="mut" style="margin-top:6px;direction:ltr;text-align:left;font-size:10.5px">'+esc(env.ua)+'</div></div>';
+  h+='<div class="card"><h2>التخزين</h2>'
+    +row('القاعدة','pa')
+    +row('السجل','k / s')
+    +row('النتيجة',info.state,info.ok?'ok':'bad');
+  if(info.names)h+=row('القواعد الموجودة',info.names.length?info.names.join(' · '):'مفيش أي قاعدة');
+  if(info.usage)h+=row('المستخدم من التخزين',info.usage);
+  h+='</div>';
+  var v=info.v;
+  if(v){
+    var eqm=v.eqm||{},eqc=v.eqc||[],sbc=v.sbc||[],sbe=v.sbe||[],panels=v.panels||[],log=v.log||[];
+    var ext=eqc.filter(function(e){return e&&e.k=='f'});
+    var gen=eqc.filter(function(e){return e&&e.k=='g'});
+    var veh=eqc.filter(function(e){return e&&(e.k=='v'||e.k=='m')});
+    var hev=eqc.filter(function(e){return e&&e.k&&e.k!='f'&&e.k!='g'&&e.k!='v'&&e.k!='m'});
+    var insp=0,withPhoto=0,lastDate='',lastBy='',lastCode='';
+    var rows=[];
+    Object.keys(eqm).forEach(function(k){
+      var r=eqm[k]||{},hs=r.h||[];
+      insp+=hs.length;
+      hs.forEach(function(x){if(x&&x.photo)withPhoto++});
+      var l=hs[0];
+      if(l&&l.d){
+        if(l.d>lastDate){lastDate=l.d;lastBy=l.by||'';lastCode=k}
+        rows.push({k:k,d:l.d,r:l.r||'',by:l.by||''});
+      }
+    });
+    rows.sort(function(a,b){return a.d<b.d?1:-1});
+    var extSt={},extDate=0,lastExtDate='';
+    ext.forEach(function(e){
+      var r=eqm[e.id||(e.c+'|f')]||{};
+      var st=((r.x||{}).st)||'';
+      if(st)extSt[st]=(extSt[st]||0)+1;
+      var l=(r.h||[])[0];
+      if(l&&l.d){extDate++;if(l.d>lastExtDate)lastExtDate=l.d}
+    });
+    h+='<div class="card"><h2>الأرقام</h2>'
+      +'<div class="row"><span>آخر حفظ للسجل</span><b class="big">'+(v.__savedAt?fd(new Date(+v.__savedAt).toISOString()):'مش متسجل')+'</b></div>'
+      +row('مقاولين الباطن',add(sbc.length))
+      +row('معدات مقاولين الباطن',add(sbe.length))
+      +row('الطفايات',add(ext.length))
+      +row('المولدات',add(gen.length))
+      +row('العربيات',add(veh.length))
+      +row('معدات تانية',add(hev.length))
+      +row('اللوحات',add(panels.length))
+      +row('سجلات الفحص كلها',add(insp))
+      +row('منهم بصور',add(withPhoto))
+      +row('آخر فحص مسجل',lastDate?(fd(lastDate)+(lastBy?' — '+lastBy:'')):'مفيش')
+      +'</div>';
+    h+='<div class="card"><h2>الطفايات</h2>'
+      +row('مسجل لها حالة',add(Object.keys(extSt).reduce(function(a,k){return a+extSt[k]},0)))
+      +Object.keys(extSt).map(function(k){return row('حالة: '+k,add(extSt[k]))}).join('')
+      +row('ليها تاريخ فحص',add(extDate))
+      +row('آخر فحص طفاية',lastExtDate?fd(lastExtDate):'مفيش')
+      +'</div>';
+    if(sbc.length){
+      h+='<div class="card"><h2>مقاولين الباطن ومعداتهم</h2><table><tr><th>المقاول</th><th>عدد المعدات</th><th>أول كود</th></tr>'
+        +sbc.map(function(c){
+            var mine=sbe.filter(function(x){return x&&String(x.co)==String(c.id)});
+            return '<tr><td>'+esc(c.n||'—')+'</td><td>'+add(mine.length)+'</td><td>'+esc((mine[0]||{}).c||'—')+'</td></tr>';
+          }).join('')+'</table>'
+        +(sbe.length?('<div class="mut" style="margin-top:10px">كل معدات مقاولين الباطن: '+sbe.map(function(x){return esc(x.c||'')}).join(' · ')+'</div>'):'')
+        +'</div>';
+    }
+    h+='<div class="card"><h2>آخر 12 فحص</h2><table><tr><th>الكود</th><th>التاريخ</th><th>النتيجة</th><th>المفتش</th></tr>'
+      +rows.slice(0,12).map(function(r){
+          var nm='';try{var e=eqc.filter(function(z){return (z.id||(z.c+'|'+z.k))==r.k})[0];nm=e?e.c:r.k}catch(e){nm=r.k}
+          var rs=r.r=='pass'?'سليمة':r.r=='minor'?'ملاحظة':r.r=='reject'?'مرفوضة':r.r||'—';
+          return '<tr><td>'+esc(nm)+'</td><td>'+esc(fd(r.d))+'</td><td>'+esc(rs)+'</td><td>'+esc(r.by||'—')+'</td></tr>';
+        }).join('')+'</table></div>';
+    h+='<div class="card"><h2>نسخة احتياطية</h2><div class="mut">بتنزّل كل البيانات اللي على الموبايل في ملف واحد. الملف ده للمراجعة والاحتفاظ — مش بيتم استيراده لوحده.</div><button class="p" id="bkbtn">نزّل نسخة احتياطية (JSON)</button><div id="bk"></div></div>';
+    h+='<div class="mut" style="margin:4px 0 20px">الصفحة دي قراءة بس. مفيش أي كتابة في بياناتك.</div>';
+    out.innerHTML=h;
+    var b=document.getElementById('bkbtn');
+    if(b)b.onclick=function(){backup(v)};
+  }else{
+    out.innerHTML=h+'<div class="card"><div class="mut">مفيش سجل بيانات في المكان ده. يعني التطبيق اللي انت فاتحه من العنوان ده معندوش بيانات محفوظة — لو بياناتك موجودة في تطبيق تاني (زي التطبيق المثبّت أو متصفح تاني)، افتح الصفحة دي من نفس المكان اللي فيه بياناتك.</div></div>';
+  }
+}
+function boot(){
+  var env=uaShort();
+  env.standalone=(function(){try{return !!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!navigator.standalone}catch(e){return false}})();
+  var usageP=new Promise(function(res){
+    try{
+      if(navigator.storage&&navigator.storage.estimate){
+        navigator.storage.estimate().then(function(s){
+          res(Math.round((s.usage||0)/1048576)+' ميجا من '+Math.round((s.quota||0)/1048576)+' ميجا');
+        },function(){res('')});
+      }else res('');
+    }catch(e){res('')}
+  });
+  openDb().then(function(o){
+    usageP.then(function(usage){
+      if(!o.ok){
+        return render(env,{ok:false,state:o.missing?'مفيش قاعدة بيانات باسم pa في المكان ده':'مقدرتش أفتح القاعدة: '+(o.why||''),names:o.names,usage:usage});
+      }
+      readRec(o.db).then(function(r){
+        if(!r.ok)return render(env,{ok:false,state:r.why||'مقدرتش أقرأ',usage:usage});
+        if(!r.v)return render(env,{ok:true,state:'القاعدة موجودة بس السجل فاضي',usage:usage});
+        render(env,{ok:true,state:'السجل موجود وفيه بيانات',v:r.v,usage:usage});
+      });
+    });
+  });
+}
+boot();
+})();
+</script>
+</body>
+</html>
