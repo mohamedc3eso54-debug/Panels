@@ -7592,4 +7592,153 @@ document.addEventListener('click',function(ev){
 })();
 
 </script>
+
+<script>
+/* ===== v79: import subcontractor equipment from a file. preview first, adds only ===== */
+(function(){
+  var IMP={items:null,plan:null,msg:'',busy:0};
+  function nrm2(s){return String(s==null?'':s).replace(/[\u064B-\u0652\u0640]/g,'').replace(/\s+/g,' ').trim()}
+  function cdu(s){return String(s==null?'':s).replace(/\s+/g,'').trim().toUpperCase()}
+  function own(){return true}
+  function byName(n){var t=nrm2(n);return sbcAll().filter(function(x){return nrm2(x.n)===t})[0]||null}
+  function typeOf(it){
+    var k=String((it&&it.k)||'').trim(),out='h';
+    try{if(k&&Object.prototype.hasOwnProperty.call(EK,k))return k}catch(e){}
+    var lab=nrm2(it&&it.type);
+    try{Object.keys(EK).forEach(function(x){if(nrm2(EK[x])===lab)out=x})}catch(e){}
+    return out;
+  }
+  function planOf(){
+    var P={add:[],have:[],bad:[],cos:[]},seen={};
+    (IMP.items||[]).forEach(function(it,idx){
+      var code=cdu(it&&it.code),nm=String((it&&it.contractor)||'');
+      if(!code){P.bad.push({code:'—',name:String((it&&it.name)||''),why:'السطر مالوش كود'});return}
+      if(seen[code]){P.bad.push({code:code,name:String((it&&it.name)||''),why:'الكود متكرر جوه الملف نفسه'});return}
+      seen[code]=1;
+      var co=byName(nm);
+      var all=sbcEq().filter(function(e){return cdu(e.c)===code});
+      if(!all.length){P.add.push({code:code,name:String((it&&it.name)||''),driver:String((it&&it.driver)||''),co:co,coName:nm,k:typeOf(it)});if(!co&&P.cos.indexOf(nrm2(nm))<0)P.cos.push(nrm2(nm));return}
+      var mine=co?all.filter(function(e){return e.co==co.id}):[];
+      if(mine.length){P.have.push({code:code,name:String((it&&it.name)||''),n:mine.length});return}
+      var who=[];
+      all.forEach(function(e){var c=sbcCo(e.co);var w=c?('«'+c.n+'»'):'بدون شركة';if(who.indexOf(w)<0)who.push(w)});
+      P.bad.push({code:code,name:String((it&&it.name)||''),why:(all.length>1?('الكود موجود '+all.length+' مرات عندك: '):('الكود مستخدم عند '))+who.join(' و ')});
+    });
+    return P;
+  }
+  function list(arr,f){return arr.map(f).join('')}
+  function outHtml(){
+    var P=IMP.plan;
+    if(!P)return IMP.msg?('<p class=sub style="margin:8px 0 0"><b>'+esc(IMP.msg)+'</b></p>'):'';
+    var h='<div style="margin-top:10px">'+(IMP.msg?('<p class=sub style="margin:0 0 6px"><b>'+esc(IMP.msg)+'</b></p>'):'');
+    h+='<p class=sub style="margin:0 0 6px">الملف فيه '+(IMP.items||[]).length+' سطر. هيتضاف '+P.add.length+'، موجود عندك '+P.have.length+'، فيه مشكلة '+P.bad.length+'.</p>';
+    if(P.add.length){
+      h+='<b>هيتضاف</b><table style="width:100%;border-collapse:collapse;font-size:13px">'+list(P.add,function(a){return '<tr><td style="padding:5px 3px;border-bottom:1px solid #eef2f6">'+esc(a.code)+'</td><td style="padding:5px 3px;border-bottom:1px solid #eef2f6">'+esc(a.name)+'</td></tr>'})+'</table>';
+    }
+    if(P.have.length){
+      h+='<p class=sub style="margin:10px 0 4px"><b>موجود عندك بالفعل (مش هيتلمس):</b> '+esc(P.have.map(function(a){return a.code}).join(' ، '))+'</p>';
+    }
+    if(P.bad.length){
+      h+='<p class=sub style="margin:10px 0 4px"><b>مش هيتضاف — محتاج نظرة:</b></p><table style="width:100%;border-collapse:collapse;font-size:13px">'+list(P.bad,function(a){return '<tr><td style="padding:5px 3px;border-bottom:1px solid #eef2f6">'+esc(a.code)+'</td><td style="padding:5px 3px;border-bottom:1px solid #eef2f6">'+esc(a.why)+'</td></tr>'})+'</table>';
+    }
+    if(P.cos.length){h+='<p class=sub style="margin:10px 0 0">هيتعمل مقاول باطن جديد باسم: '+esc(P.cos.join(' ، '))+'</p>';}
+    if(P.add.length){h+='<button type=button class=p id=impgo style="width:100%;margin-top:12px">أكد: ضيف '+P.add.length+' معدة</button>';}
+    if(!P.add.length){h+='<p class=sub style="margin:10px 0 0">مفيش حاجة هتتضاف من الملف ده.</p>';}
+    h+='</div>';
+    return h;
+  }
+  function paint(){
+    try{if(window.go)go()}catch(e){}
+  }
+  function readFile(f){
+    var rd=new FileReader();
+    rd.onload=function(){
+      var o=null;
+      try{o=JSON.parse(String(rd.result||''))}catch(e){IMP.items=null;IMP.plan=null;IMP.msg='الملف مش مقروء.';paint();return}
+      var items=null;
+      if(o&&Object.prototype.toString.call(o)==='[object Array]')items=o;
+      else if(o&&Object.prototype.toString.call(o.items)==='[object Array]')items=o.items;
+      if(!items){IMP.items=null;IMP.plan=null;IMP.msg='الملف ده مش ملف معدات مقاولي الباطن.';paint();return}
+      IMP.items=items;IMP.msg='';IMP.plan=planOf();paint();
+    };
+    rd.onerror=function(){IMP.msg='مقدرتش أقرا الملف.';paint()};
+    rd.readAsText(f);
+  }
+  var LASTSAVE=0;
+  var _sv=window.save;
+  if(typeof _sv==='function'){window.save=function(){LASTSAVE=Date.now();return _sv.apply(this,arguments)}}
+  function apply(){
+    if(IMP.busy)return;
+    var P=IMP.plan;if(!P||!P.add.length)return;
+    var wait=LASTSAVE?(6000-(Date.now()-LASTSAVE)):0;
+    if(wait>0){
+      IMP.busy=1;IMP.msg='استنى لحظة: فيه حفظ لسه بيتبعت. هكمّل لوحدي بعد ثانية.';
+      paint();
+      setTimeout(function(){IMP.busy=0;IMP.msg='';doApply()},wait+300);
+      return;
+    }
+    doApply();
+  }
+  function doApply(){
+    var P=IMP.plan;if(!P||!P.add.length||IMP.busy)return;
+    IMP.busy=1;
+    var bk=JSON.stringify({sbc:S.sbc,sbe:S.sbe});
+    var added=0,coNew=0;
+    P.add.forEach(function(a,i){
+      var co=a.co;
+      if(!co){
+        co=byName(a.coName);
+        if(!co){co={id:'s'+Date.now()+Math.floor(Math.random()*9999)+i,n:String(a.coName||'').replace(/\s+/g,' ').trim(),cl:'blue'};sbcAll().push(co);coNew++}
+      }
+      sbcEq().push({id:'b'+Date.now()+Math.floor(Math.random()*9999)+'_'+i,co:co.id,c:a.code,n:a.name,k:a.k,note:'',dr:'',pl:''});
+      added++;
+    });
+    var finish=function(ok){
+      if(!ok){
+        try{var b=JSON.parse(bk);S.sbc=b.sbc;S.sbe=b.sbe}catch(e){}
+        IMP.busy=0;IMP.msg='مقدرتش أحفظ على الموبايل. مفيش حاجة اتضافت ومفيش حاجة اتبعتت.';paint();return;
+      }
+      IMP.busy=0;IMP.msg='اتضاف '+added+' معدة'+(coNew?(' و'+coNew+' مقاول باطن جديد'):'')+'. اللي كان عندك سيبناه زي ما هو.';IMP.items=null;IMP.plan=null;paint();
+    };
+    var pr=null;
+    try{if(typeof xPut==='function')pr=xPut()}catch(e){}
+    if(!pr){finish(false);return}
+    pr.then(function(){finish(true)},function(){finish(false)});
+  }
+  document.addEventListener('change',function(e){
+    var t=e.target;
+    if(!t||t.id!=='impf')return;
+    var fl=t.files&&t.files[0];
+    if(!fl)return;
+    readFile(fl);
+    try{t.value=''}catch(x){}
+  },true);
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('#impgo'):null;
+    if(!t)return;
+    e.preventDefault();
+    apply();
+  },true);
+  function boxHtml(){
+    return '<div class=bx id=impbox><b>استيراد معدات مقاولي الباطن من ملف</b>'
+      +'<p class=sub style="margin:6px 0 8px">الملف بيتقري على تليفونك وبس. بتشوف الأول إيه اللي هيتضاف وإيه اللي موجود، ومفيش أي حاجة بتتكتب قبل ما تأكد. معداتك الحالية مش بتتغير ومش بتتمسح.</p>'
+      +'<input class=in type=file id=impf accept=".json,.txt,application/json,text/plain"><div id=impout>'+outHtml()+'</div></div>';
+  }
+  var _v=window.vSbc;
+  if(typeof _v==='function'){
+    window.vSbc=function(){
+      var x=_v.apply(this,arguments);
+      try{
+        if(typeof x!=='string'||!own())return x;
+        if(x.indexOf('استرجاع المقاولين من السيرفر')<0)return x;
+        var b=boxHtml(),a='<div class=cgrid>';
+        if(x.indexOf(a)>=0)return x.replace(a,b+a);
+        var p=x.indexOf('</p>');
+        if(p>0)return x.slice(0,p+4)+b+x.slice(p+4);
+        return x+b;
+      }catch(e){return x}
+    };
+  }
+})();
+</script>
 </body></html>
